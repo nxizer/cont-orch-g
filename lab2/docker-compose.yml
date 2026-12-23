@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vote-db
+    env_file: .env
+    volumes:
+      - votes:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+    networks: [voting]
+
+  init:
+    image: itmo-vote:lab2
+    pull_policy: never
+    container_name: vote-init
+    env_file: .env
+    command: ["flask", "init-db"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [voting]
+
+  app:
+    build: .
+    image: itmo-vote:lab2
+    container_name: vote-app
+    env_file: .env
+    ports:
+      - "127.0.0.1:8082:5000"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    networks: [voting]
+
+volumes:
+  votes:
+
+networks:
+  voting:
