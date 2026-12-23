@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vote-config
+data:
+  DB_HOST: postgres
+  POSTGRES_DB: votes
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vote-secret
+stringData:
+  POSTGRES_USER: vote
+  POSTGRES_PASSWORD: lab4-db-demo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vote
+spec:
+  selector:
+    app: vote
+  ports:
+    - port: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vote
+  labels:
+    component: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vote
+  template:
+    metadata:
+      labels:
+        app: vote
+        component: web
+    spec:
+      initContainers:
+        - name: init-db
+          image: itmo-vote:lab4
+          imagePullPolicy: Never
+          command: ["flask", "init-db"]
+          envFrom:
+            - configMapRef:
+                name: vote-config
+            - secretRef:
+                name: vote-secret
+      containers:
+        - name: vote
+          image: itmo-vote:lab4
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: vote-config
+            - secretRef:
+                name: vote-secret
+          livenessProbe:
+            tcpSocket:
+              port: 5000
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            periodSeconds: 3
+            timeoutSeconds: 2
