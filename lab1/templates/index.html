@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ pair[0] }} или {{ pair[1] }}?</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: white; font: bold 16px Arial, sans-serif; text-align: center }
+    main { position: relative; display: grid; min-height: max(540px, 100svh) }
+    header, footer, .or { position: absolute; z-index: 1; justify-self: center }
+    header { top: 6%; pointer-events: none }
+    h1 { margin: 0 0 14px; font-size: clamp(24px, 3vw, 42px); letter-spacing: -.025em }
+    .progress { display: flex; justify-content: center; gap: 6px }
+    .progress span { width: 25px; height: 5px; background: #ffffff50; border-radius: 6px }
+    .progress .active { background: white }
+    form { display: flex }
+    button {
+      width: 50%; border: 0; color: inherit; background: #e83242; font: inherit;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px; padding: 0; transition: filter .2s;
+    }
+    button + button { background: #2358e6 }
+    button:enabled { cursor: pointer }
+    button:enabled:hover { filter: brightness(1.09) }
+    button:focus-visible { outline: 4px solid white; outline-offset: -10px }
+    svg { width: clamp(90px, 10vw, 150px); transition: transform .2s }
+    button:enabled:hover svg { transform: translateY(-6px) rotate(-5deg) }
+    strong { font-size: clamp(40px, 6vw, 100px); letter-spacing: -.025em; line-height: 1 }
+    .or, a { color: #141622; background: #fffaf0; border-radius: 100px; box-shadow: 0 5px #151629 }
+    .or { align-self: center; padding: 1.15em .7em; line-height: 1; font-size: 22px; transform: rotate(-8deg) }
+    footer { bottom: 6%; display: grid; gap: 16px; justify-items: center }
+    a { padding: 15px 26px; text-decoration: none }
+    a:hover { transform: translateY(-2px) }
+    small { font-size: 16px }
+    @media (max-aspect-ratio: 4/5) {
+      main { min-height: max(620px, 100svh) }
+      form { flex-direction: column }
+      button { width: 100%; flex: 1; padding-top: 70px; gap: 10px }
+      button + button { padding: 0 0 70px }
+      header { top: 4% }
+      footer { bottom: 4%; gap: 10px }
+      .or { font-size: 17px }
+      svg { width: min(11svh, 110px) }
+    }
+  </style>
+</head>
+<body>
+{% set icons = [
+  ("M12 30V8L28 19Q36 17 44 19L60 8V30C71 73 1 73 12 30Z M25 35v3 M47 35v3 M34 43h4l-2 2-2-2 M36 45q-4 7-9 3 M36 45q4 7 9 3 M16 42L5 40 M16 48L5 51 M56 42L67 40 M56 48L67 51",
+   "M18 37C1 57 2 17 17 13Q36 7 55 13C70 17 71 57 54 37 M22 22C20 37 10 54 30 60Q36 62 42 60C62 54 52 37 50 22 M28 32v2 M44 32v2 M32 41h8l-4 4Z M36 45v4 M30 52q6-5 12 0"),
+  ("M9 29H54Q54 59 32 59Q9 59 9 29Z M54 31C72 28 68 48 51 46 M10 60H55 M19 29v11l-4 4v7h9v-7l-5-4 M31 21C37 15 26 15 32 8 M43 21C49 15 38 15 44 8",
+   "M15 20H57L55 12H17Z M21 12L23 7H49L51 12 M18 20L23 63H49L54 20 M18 31H54L52 51H20Z M40 36C33 31 25 44 32 47C39 51 47 39 40 36Z M40 36Q35 39 32 47"),
+  ("M6 48L36 8L66 48Q36 75 6 48Z M11 41Q36 64 61 41 M36 24v3 M26 35l-1 3 M46 35l1 3 M36 41v2",
+   "M36 15a24 24 0 1 0 .1 0 M36 15C17 24 17 54 36 63C55 54 55 24 36 15V63 M36 15Q35 6 45 6"),
+  ("M8 19Q36 0 64 19L36 64Z M13 26Q36 10 59 26 M31 31a4 4 0 1 0 .1 0 M46 26a3 3 0 1 0 .1 0 M37 44l1 1",
+   "M9 30C9 3 63 3 63 30Z M9 38l9-4 9 5 9-5 9 5 9-5 9 4 M13 44H59a5 5 0 0 1 0 10H13a5 5 0 0 1 0-10 M11 54Q11 63 20 63H52Q61 63 61 54 M25 21h1 M35 17h1 M46 21h1"),
+  ("M36 20a16 16 0 1 0 .1 0 M36 5v6 M36 61v6 M5 36h6 M61 36h6 M14 14l4 4 M54 54l4 4 M14 58l4-4 M54 18l4-4",
+   "M32 9A27 27 0 1 0 63 40A24 24 0 0 1 32 9Z M51 10v14 M44 17h14 M62 26v6 M59 29h6")
+] %}
+<main>
+  <header>
+    <h1>{{ 'Результаты' if voted else 'Что выберешь?' }}</h1>
+    <div class="progress" aria-label="Вопрос {{ index + 1 }} из {{ size }}">
+      {% for n in range(size) %}<span class="{{ 'active' if n == index }}"></span>{% endfor %}
+    </div>
+  </header>
+  <form method="post" action="{{ url_for('poll', q=index) }}">
+    {% for name in pair %}
+    <button name="choice" value="{{ name }}" {{ 'disabled' if voted }}>
+      <svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="3.5"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="{{ icons[index][loop.index0] }}"/>
+      </svg>
+      {% if voted %}
+        <strong>{{ percent[loop.index0] }}%</strong>
+        <small>{{ name }}{{ ' · твой выбор' if name == voted }}</small>
+      {% else %}
+        <strong>{{ name }}</strong>
+      {% endif %}
+    </button>
+    {% endfor %}
+  </form>
+  <div class="or">ИЛИ</div>
+  <footer>
+    {% if voted %}<span>Всего голосов - {{ total }}</span>{% endif %}
+    <a href="{{ url_for('poll', q=(index + 1) % size) }}">{{ 'Сначала' if index + 1 == size else 'Дальше' if voted else 'Пропустить' }} →</a>
+  </footer>
+</main>
+</body>
+</html>
