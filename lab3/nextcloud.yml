@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextcloud-config
+data:
+  NEXTCLOUD_UPDATE: "1"
+  ALLOW_EMPTY_PASSWORD: "yes"
+  POSTGRES_HOST: postgres-service
+  POSTGRES_DB: nextcloud
+  NEXTCLOUD_TRUSTED_DOMAINS: "127.0.0.1 localhost"
+  NEXTCLOUD_ADMIN_USER: labadmin
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nextcloud-secret
+type: Opaque
+stringData:
+  POSTGRES_USER: cloud
+  POSTGRES_PASSWORD: lab3-db-demo
+  NEXTCLOUD_ADMIN_PASSWORD: lab3-cloud-demo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextcloud
+  template:
+    metadata:
+      labels:
+        app: nextcloud
+    spec:
+      containers:
+        - name: nextcloud
+          image: nextcloud:stable-apache
+          ports:
+            - containerPort: 80
+          envFrom:
+            - configMapRef:
+                name: nextcloud-config
+            - secretRef:
+                name: nextcloud-secret
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            tcpSocket:
+              port: 80
+            initialDelaySeconds: 60
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: 80
+              httpHeaders:
+                - name: Host
+                  value: "127.0.0.1"
+            periodSeconds: 5
+            timeoutSeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextcloud
+spec:
+  selector:
+    app: nextcloud
+  ports:
+    - port: 80
